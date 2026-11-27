@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dossiers d'Apurement</title>
+    <meta
+      name="description"
+      content="Outil hors-ligne de gestion des créances clients résiliés et génération de dossiers Word (.docx) à partir de modèles personnalisables."
+    />
+    <meta property="og:title" content="Dossiers d'Apurement" />
+    <meta
+      property="og:description"
+      content="Outil hors-ligne de gestion des créances clients résiliés et génération de dossiers Word (.docx) à partir de modèles personnalisables."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar nop">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">DA</div>
+        <div class="brand-text">
+          <h1>Dossiers d'Apurement</h1>
+          <p class="brand-sub">Clients résiliés · Modèles Word personnalisés · Hors-ligne</p>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Sections principales">
+        <button type="button" data-tab="d">Données</button>
+        <button type="button" data-tab="c">Clients <span class="tab-count" id="nbc"></span></button>
+        <button type="button" data-tab="m">Modèles &amp; Config <span class="tab-count" id="nbm"></span></button>
+        <button type="button" data-tab="g">Dossiers <span class="tab-count" id="nbg"></span></button>
+        <button type="button" data-tab="r">Reporting</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn-ghost-hdr" id="bkS" title="Sauvegarder données et modèles (.json)">
+          Sauvegarder<span id="bkd" class="dirty-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="btn-ghost-hdr" id="bkR" title="Restituer une sauvegarde complète (.json)">
+          Restituer
+        </button>
+        <input type="file" id="bkF" accept=".json,application/json" hidden />
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- ONGLET 1 : DONNÉES -->
+      <section class="panel" data-t="d" aria-labelledby="h-creances">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-creances">1. Importer les créances (clients résiliés)</h2>
+            <p class="muted">
+              Format Excel conservé : n° facture, code client, client, référence, date de facturation, montant, date de résiliation (optionnel).
+            </p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnDemo">Charger jeu d'essai</button>
+        </div>
+
+        <div class="import-row">
+          <div class="dropzone" id="dzC" role="region" aria-label="Zone de dépôt fichier des créances">
+            <label class="dropzone-label" for="fc">
+              <strong>Fichier des créances (.xlsx, .xls, .csv)</strong>
+              <span>Glissez-déposez votre fichier ici ou parcourez votre ordinateur</span>
+            </label>
+            <input type="file" id="fc" accept=".xlsx,.xls,.csv" />
+          </div>
+          <label class="field">
+            <span>Onglet Excel</span>
+            <select id="sc"></select>
+          </label>
+        </div>
+
+        <details class="mapping-details" id="detC">
+          <summary>Vérifier la correspondance des colonnes</summary>
+          <div class="col-map" id="mc"></div>
+        </details>
+
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="bc" disabled>Charger les créances</button>
+        </div>
+        <div class="status-line" id="stc" role="status" aria-live="polite">
+          Colonnes attendues : n° facture, code client, client, référence, date de facturation, montant.
+        </div>
+      </section>
+
+      <section class="panel" data-t="d" aria-labelledby="h-contrats">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-contrats">2. Importer les contrats / fiches de dépose (facultatif)</h2>
+            <p class="muted">
+              Rapprochement par code client, référence ou nom : renseigne adresse, compteurs électricité/gaz et date de résiliation/dépose.
+            </p>
+          </div>
+        </div>
+
+        <div class="import-row">
+          <div class="dropzone" id="dzK" role="region" aria-label="Zone de dépôt fichier des contrats">
+            <label class="dropzone-label" for="fk">
+              <strong>Fichier des contrats ou fiches de dépose (.xlsx, .xls, .csv)</strong>
+              <span>Glissez-déposez votre fichier ici ou parcourez votre ordinateur</span>
+            </label>
+            <input type="file" id="fk" accept=".xlsx,.xls,.csv" />
+          </div>
+          <label class="field">
+            <span>Onglet Excel</span>
+            <select id="sk"></select>
+          </label>
+        </div>
+
+        <details class="mapping-details" id="detK">
+          <summary>Vérifier la correspondance des colonnes</summary>
+          <div class="col-map" id="mk"></div>
+        </details>
+
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="bk" disabled>Appliquer aux clients</button>
+        </div>
+        <div class="status-line" id="stk" role="status" aria-live="polite">
+          Pour les fiches de dépose : mappez « Clé » = Nom abonné, « N° compteur » = designation, « Énergie » = GAZ/ELECTRICITE.
+        </div>
+      </section>
+
+      <section class="panel" data-t="d" aria-labelledby="h-backup">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-backup">3. Sauvegarde complète et restitution (.json)</h2>
+            <p class="muted">
+              Enregistre dans un fichier .json l'ensemble des clients, factures, réglages, types de documents, modèles Word (.docx) et correspondances de balises.
+            </p>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="bkS2">Sauvegarder tout (.json)</button>
+          <button type="button" class="btn btn-secondary" id="bkR2">Restituer une sauvegarde</button>
+        </div>
+        <div class="status-line" id="bkI" role="status"></div>
+      </section>
+
+      <!-- ONGLET 2 : CLIENTS -->
+      <section class="panel" data-t="c" aria-labelledby="h-clients">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-clients">Clients résiliés</h2>
+            <p class="muted">Cliquez sur une ligne pour consulter les factures et modifier les informations du client.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="xp">Exporter vers Excel (.xlsx)</button>
+        </div>
+
+        <div id="emp" class="callout callout-warn nop">
+          <span>Aucun client chargé pour le moment.</span>
+          <div class="callout-actions">
+            <button type="button" class="btn btn-secondary" id="empGoData">Importer un fichier Excel</button>
+            <button type="button" class="btn btn-primary" id="empLoadDemo">Charger jeu d'essai</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip" id="kpi"></div>
+
+        <div class="toolbar">
+          <label class="field grow">
+            <span>Recherche (nom, code, référence)</span>
+            <input type="search" id="q" placeholder="Filtrer les clients…" />
+          </label>
+          <label class="field">
+            <span>Statut fiche</span>
+            <select id="fl">
+              <option value="">Tous</option>
+              <option value="inc">Dossier incomplet</option>
+              <option value="cpl">Dossier complet</option>
+              <option value="sel">Sélectionnés</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Montant min (DA)</span>
+            <input type="number" id="mm" value="0" min="0" step="1000" style="width: 120px" />
+          </label>
+          <div class="field">
+            <span>Top N par montant</span>
+            <div class="inline-pair">
+              <input type="number" id="tn" value="10" min="1" aria-label="Nombre Top N" style="width: 72px" />
+              <button type="button" class="btn btn-secondary" id="top">Sélectionner Top N</button>
+            </div>
+          </div>
+          <div class="inline-pair">
+            <button type="button" class="btn btn-secondary" id="all">Tout cocher (filtre)</button>
+            <button type="button" class="btn btn-secondary" id="none">Tout décocher</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-s="sel" title="Trier par sélection">Sel.</th>
+                <th data-s="code">Code client</th>
+                <th data-s="nom">Client</th>
+                <th data-s="nf" class="num">Fact.</th>
+                <th data-s="mt" class="num">Montant (DA)</th>
+                <th data-s="adr">Adresse</th>
+                <th data-s="elec">Compteur élec</th>
+                <th data-s="gaz">Compteur gaz</th>
+                <th data-s="st">Statut</th>
+              </tr>
+            </thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <div class="status-line" id="lim"></div>
+      </section>
+
+      <!-- ONGLET 3 : MODÈLES & CONFIGURATION -->
+      <section class="panel" data-t="m" aria-labelledby="h-config">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-config">Configuration des modèles Word (.docx)</h2>
+            <p class="muted">
+              Ajoutez vos types de documents avec leur libellé, importez vos fichiers Word (.docx) par glisser-déposer et associez chaque balise aux données du dossier.
+            </p>
+          </div>
+          <div class="actions-row-tight">
+            <button type="button" class="btn btn-primary" id="cfgExport">Exporter la configuration (.json)</button>
+            <button type="button" class="btn btn-secondary" id="cfgImportBtn">Importer une configuration (.json)</button>
+            <input type="file" id="cfgImportFile" accept=".json,application/json" hidden />
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <div>
+            <strong>Syntaxe dans vos fichiers MS Word (.docx) :</strong> utilisez des balises comme <code>{{nom_client}}</code>, <code>{{code_client}}</code>, <code>{{montant_total}}</code> (ou <code>«nom_client»</code>).
+            Pour un tableau de factures dynamique, insérez une ligne contenant <code>{{facture_numero}}</code>, <code>{{facture_date}}</code> et <code>{{facture_montant}}</code> (avec ou sans <code>{{#factures}}...{{/factures}}</code>).
+          </div>
+          <div class="callout-actions">
+            <button type="button" class="btn btn-secondary" id="dlSampleMed">Modèle exemple : Mise en demeure (.docx)</button>
+            <button type="button" class="btn btn-secondary" id="dlSampleTab">Modèle exemple : Tableau des dettes (.docx)</button>
+          </div>
+        </div>
+
+        <form id="addDocTypeForm" class="add-doctype-bar" novalidate>
+          <label class="field grow">
+            <span>Libellé du nouveau type de document</span>
+            <input type="text" id="newDocLabel" placeholder="Ex. : Requête introductive, Sommation de payer…" required />
+          </label>
+          <label class="field">
+            <span>Préfixe nom de fichier</span>
+            <input type="text" id="newDocPrefix" placeholder="Ex. : requete" />
+          </label>
+          <button type="submit" class="btn btn-primary" id="addDocBtn">Ajouter le type de document</button>
+        </form>
+        <div class="field-error" id="addDocErr" role="alert"></div>
+
+        <div id="docTypesList" class="doctypes-list"></div>
+      </section>
+
+      <!-- ONGLET 4 : DOSSIERS & GÉNÉRATION -->
+      <section class="panel" data-t="g" aria-labelledby="h-params">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-params">Paramètres du dossier</h2>
+            <p class="muted">Ces informations alimentent les balises de type « Dossier » dans vos modèles Word.</p>
+          </div>
+        </div>
+
+        <div class="params-grid">
+          <label class="field">
+            <span>Date des courriers</span>
+            <input type="date" id="p_date" />
+          </label>
+          <label class="field">
+            <span>1er n° de courrier</span>
+            <input type="number" id="p_n" value="1" min="1" step="1" />
+          </label>
+          <label class="field">
+            <span>Préfixe n°</span>
+            <input type="text" id="p_pre" value="م ش قا" />
+          </label>
+          <label class="field">
+            <span>Année</span>
+            <input type="text" id="p_an" value="26" />
+          </label>
+          <label class="field">
+            <span>Délai (heures)</span>
+            <input type="number" id="p_dl" value="48" min="0" step="1" />
+          </label>
+          <label class="field">
+            <span>N° d'affaire (défaut)</span>
+            <input type="text" id="p_aff" />
+          </label>
+          <label class="field">
+            <span>Date d'audience (défaut)</span>
+            <input type="date" id="p_aud" />
+          </label>
+          <label class="field">
+            <span>Directeur</span>
+            <input type="text" id="p_dir" value="بن سداوي عبد الكريم" />
+          </label>
+          <label class="field">
+            <span>Mandataire</span>
+            <input type="text" id="p_man" value="بلعربي حنيفة" />
+          </label>
+          <label class="field">
+            <span>Agence</span>
+            <input type="text" id="p_agc" value="Aïn Tadlès" />
+          </label>
+          <label class="field">
+            <span>Catégorie de créance</span>
+            <select id="p_cat">
+              <option value="0">À préciser / non défini</option>
+              <option value="1">1 · Primes fixes BT/BP-HTA/MP</option>
+              <option value="2">2 · Créances contentieuses</option>
+              <option value="3">3 · Sociétés dissoutes</option>
+              <option value="4">4 · Chèques et traites impayés</option>
+              <option value="5">5 · Créances HTB/HP</option>
+              <option value="6">6 · Autres</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>1er n° de fiche</span>
+            <input type="number" id="p_fe" value="1" min="1" step="1" />
+          </label>
+          <label class="field">
+            <span>Dommages-intérêts (DA)</span>
+            <input type="text" id="p_dom" placeholder="Vide = non renseigné" />
+          </label>
+          <label class="field span-2">
+            <span>En-tête (une ligne par ligne)</span>
+            <textarea id="p_hd" rows="3">قطب التوزيع وهران
+مديرية التوزيع لمستغانم
+الوكالة التجارية بعين تادلس
+مصلحة الشؤون القانونية عين تادلس</textarea>
+          </label>
+        </div>
+        <div class="field-error" id="paramsErr" role="alert"></div>
+
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <h3>Documents à générer</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="goModelsBtn">Configurer les modèles Word</button>
+          </div>
+          <div id="docSelectorList" class="doc-selector-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-t="g" aria-labelledby="h-gen">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-gen">Contrôle et génération</h2>
+            <p class="muted">Vérifiez les alertes ci-dessous avant d'apercevoir ou télécharger vos dossiers Word (.docx).</p>
+          </div>
+        </div>
+
+        <div id="chk" class="checklist"></div>
+
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="gw" disabled>Télécharger Word (.docx, ZIP)</button>
+          <button type="button" class="btn btn-secondary" id="gp" disabled>Aperçu à l'écran</button>
+          <button type="button" class="btn btn-secondary" id="gpr" disabled>Imprimer / PDF</button>
+        </div>
+
+        <div class="progress-bar" aria-hidden="true"><div id="pgf"></div></div>
+        <div class="status-line" id="stg" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- ONGLET 5 : REPORTING -->
+      <section class="panel" data-t="r" aria-labelledby="h-rep">
+        <div class="panel-head">
+          <div>
+            <h2 id="h-rep">Reporting &amp; suivi d'apurement</h2>
+            <p class="muted">La date de génération est enregistrée automatiquement à l'export ZIP ou à l'impression.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="rx">Exporter en Excel (.xlsx)</button>
+        </div>
+
+        <div class="toolbar">
+          <label class="field">
+            <span>Vue</span>
+            <select id="rm">
+              <option value="j">Journalier (par semaine)</option>
+              <option value="s">Hebdomadaire</option>
+              <option value="m">Mensuel</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Du</span>
+            <input type="date" id="r1" />
+          </label>
+          <label class="field">
+            <span>Au</span>
+            <input type="date" id="r2" />
+          </label>
+          <div class="toolbar-sep"></div>
+          <label class="field">
+            <span>Action groupée (clients sélectionnés)</span>
+            <select id="bt">
+              <option value="dep">Dossier déposé</option>
+              <option value="app">Créance apurée</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Date (aujourd'hui par défaut)</span>
+            <input type="date" id="bd" />
+          </label>
+          <button type="button" class="btn btn-primary" id="bb">Appliquer aux sélectionnés</button>
+        </div>
+        <div class="field-error" id="repErr" role="alert"></div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="rt">
+            <thead id="rh"></thead>
+            <tbody id="rb"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TIROIR ÉDITION CLIENT & FACTURES -->
+    <aside id="dr" class="drawer nop" aria-label="Fiche client">
+      <div class="drawer-head">
+        <strong id="edt">Fiche client</strong>
+        <div class="inline-pair">
+          <button type="button" class="btn btn-secondary btn-sm" id="dpv" title="Client précédent" aria-label="Client précédent">◀</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dnx" title="Client suivant" aria-label="Client suivant">▶</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dcl" title="Fermer (Échap)" aria-label="Fermer la fiche client">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="ed"></div>
+    </aside>
+
+    <!-- BARRE DE SÉLECTION FLOTTANTE -->
+    <div id="sb" class="selection-bar nop" role="region" aria-label="Actions sur la sélection">
+      <strong id="sbn"></strong>
+      <button type="button" class="btn btn-primary" id="sbg">Télécharger Word (ZIP)</button>
+      <button type="button" class="btn btn-secondary" id="sbp">Aperçu</button>
+      <button type="button" class="btn btn-secondary" id="sbd">Marquer déposé</button>
+      <button type="button" class="btn btn-secondary" id="sba">Marquer apuré</button>
+      <button type="button" class="btn btn-secondary" id="sbx">Désélectionner</button>
+    </div>
+
+    <!-- MODALE RESTITUTION SAUVEGARDE -->
+    <div id="mdl" class="modal-backdrop nop" role="dialog" aria-modal="true" aria-labelledby="mdlTitle">
+      <div class="modal-box">
+        <h3 id="mdlTitle">Restituer une sauvegarde</h3>
+        <div id="mdi"></div>
+        <div class="actions-row" style="margin-top: 16px">
+          <button type="button" class="btn btn-primary" id="mdR">Remplacer toutes les données</button>
+          <button type="button" class="btn btn-secondary" id="mdM">Fusionner avec l'existant</button>
+          <button type="button" class="btn btn-secondary" id="mdC">Annuler</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS TOAST -->
+    <div id="tst" class="toast-stack nop" aria-live="polite"></div>
+
+    <!-- BARRE & ZONE APERÇU -->
+    <div id="pvb" class="preview-bar nop">
+      <strong id="pvn"></strong>
+      <div class="inline-pair">
+        <button type="button" class="btn btn-primary" id="pvp">Imprimer / PDF</button>
+        <button type="button" class="btn btn-secondary" id="pvx">Fermer l'aperçu</button>
+      </div>
+    </div>
+    <div id="prev" class="preview-canvas"></div>
+
+    <script src="/vendor/xlsx.min.js"></script>
+    <script src="/vendor/jszip.min.js"></script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

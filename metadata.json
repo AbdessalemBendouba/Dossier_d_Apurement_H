@@ -1,0 +1,6 @@
+{
+  "name": "Dossiers d'Apurement",
+  "description": "Application hors-ligne de gestion des créances clients résiliés et génération de dossiers Word (.docx) à partir de modèles personnalisables.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
